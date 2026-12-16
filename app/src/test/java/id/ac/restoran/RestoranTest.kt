@@ -1,6 +1,7 @@
 package id.ac.restoran
 
 import kotlinx.coroutines.runBlocking
+import okhttp3.Credentials
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -90,6 +91,20 @@ class RestoranTest {
 
             assertEquals(Statistik("2026-11-29", 0, 0, 0, 0, 0, 0), hitungStatistik(api, "2026-11-29"))
             assertTrue(runCatching { hitungStatistik(api, "2026-11-30") }.isFailure)
+        }
+    }
+
+    @Test
+    fun headerBasicAuthTerkirim() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(json("""{"data":[]}"""))
+            val api = buatApi(server.url("/api_restoran/").toString()) { Credentials.basic("pelayan", "rahasia") }
+
+            api.menu()
+
+            val request = server.takeRequest()
+            assertEquals("Basic cGVsYXlhbjpyYWhhc2lh", request.getHeader("Authorization"))
+            assertEquals("/api_restoran/menu.php", request.path)
         }
     }
 

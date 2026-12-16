@@ -1,7 +1,7 @@
 # Panduan Presentasi: Meja Resto
 
 ## Alur demo (±7 menit)
-1. **Menu**: buka aplikasi, GET menu.php tampil tanpa login (arahan terbaru dosen).
+1. **Login dan menu**: buka aplikasi, masukkan akun uji di dialog Masuk (tunjukkan juga akun salah → pesan 401), lalu GET menu.php menampilkan menu.
 2. **Pesan**: meja 5, 2 porsi Nasi Goreng. Tunjukkan estimasi dan validasi (meja 0 ditolak). Kirim → HTTP 201, ID, total dari server.
 3. **Idempotensi**: matikan jaringan lalu Kirim → muncul "Transaksi belum dikonfirmasi". Nyalakan jaringan, Kirim ulang → HTTP 200 dengan ID yang sama. *(Ini juga melengkapi skenario 3 di laporan.)*
 4. **Riwayat dan detail**: buka Riwayat, Muat halaman berikutnya (jika ada), buka detail.
@@ -21,4 +21,4 @@
 - *Kenapa kunci disimpan di SharedPreferences?* Agar tetap ada walau aplikasi ditutup saat koneksi putus.
 - *Kenapa HTTP?* Server praktikum belum menyediakan HTTPS; HTTP hanya diizinkan untuk IP itu di varian debug.
 - *Kenapa waktu berbeda dari server?* Server menyimpan UTC; aplikasi menampilkan WIB.
-- *Kenapa tidak ada login?* Mengikuti arahan terbaru dosen; klien tidak mengirim header Authorization.
+- *Bagaimana akun diamankan?* Server memakai Basic Auth. Username dan kata sandi dimasukkan saat aplikasi berjalan, hanya disimpan di memori, dan dikirim lewat header Authorization; tidak ada di kode, penyimpanan, atau log. HTTP hanya untuk praktikum dengan akun uji.

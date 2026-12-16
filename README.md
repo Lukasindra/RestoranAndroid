@@ -10,7 +10,7 @@ Aplikasi pelayan restoran berbasis Kotlin, XML (layout utama + komponen dinamis)
 - Gradle Wrapper JAR dan skrip standar belum dibundel karena lingkungan pembuat proyek tidak dapat mengunduh Gradle. Jalankan bootstrap **sekali** pada komputer yang memiliki akses internet. Skrip mengambil distribusi resmi Gradle 8.7, memeriksa SHA-256 yang diterbitkan Gradle, lalu membuat wrapper standar.
   - Windows: jika `java -version` belum tersedia, atur JAVA_HOME ke JDK 17 (mis. folder `jbr` Android Studio, jika versi kompatibel) dan tambahkan `%JAVA_HOME%\bin` ke PATH. Jalankan `setup-gradle.bat` dari folder proyek. Alternatif: jika sudah memiliki Gradle 8.7, jalankan `gradle wrapper --gradle-version 8.7 --distribution-type bin` dari folder proyek setelah SDK dikonfigurasi.
   - Linux/macOS: pastikan Java, curl, unzip, dan utilitas SHA-256 tersedia. Jalankan `sh setup-gradle.sh`.
-- Di Android Studio: **File > Open** → pilih folder `RestoranAndroid` yang berisi `settings.gradle.kts` → tunggu Gradle Sync → pilih JDK 17 bila diminta → pasang SDK 35 jika diperlukan.
+- Di Android Studio: **File > Open** → pilih folder `Restoran` yang berisi `settings.gradle.kts` → tunggu Gradle Sync → pilih JDK 17 bila diminta → pasang SDK 35 jika diperlukan.
 - Pilih build variant `debug`, emulator/perangkat, lalu klik **Run**.
 - Saat dibuka, aplikasi meminta username dan kata sandi akun uji dari dosen, lalu memuat Menu. Jika server menjawab HTTP 401, dialog masuk muncul lagi.
 - APK debug setelah build: `app/build/outputs/apk/debug/app-debug.apk`. Buat lewat Build > Build APK(s) atau terminal `gradlew.bat assembleDebug` (Windows) / `./gradlew assembleDebug` (Linux/macOS).
@@ -23,7 +23,7 @@ Alamat dasar disimpan terpusat dalam `app/build.gradle.kts` sebagai `BuildConfig
 - Release: `https://203.194.114.244/api_restoran/` sebagai konfigurasi awal. Ganti dengan domain HTTPS yang benar dan sertifikat valid dari administrator sebelum penggunaan release; layanan HTTPS belum diverifikasi.
 - HTTP hanya diizinkan untuk IP tersebut di `app/src/debug/res/xml/network_security_config.xml`. Varian release menolak cleartext. Jika IP praktikum berubah, ubah URL debug dan domain pengecualian debug bersama-sama.
 - Setiap request memakai Basic Auth. Akun hanya disimpan di memori (tidak di kode, penyimpanan, atau log). Redirect dan retry otomatis dinonaktifkan. HTTP hanya untuk praktikum dengan akun uji dan data fiktif.
-- Transaksi POST yang hasilnya belum diketahui disimpan lokal sebelum dikirim, dengan UUID dan body yang sama. Data lokal ini berisi nomor meja, kode makanan dan porsi, tanpa kata sandi. Slot transaksi dibedakan berdasarkan URL dan mode anonim; transaksi dapat dipulihkan saat aplikasi dibuka ulang. Transaksi tertunda dari versi login lama tidak otomatis dimigrasikan; periksa riwayat sebelum membuat ulang pesanan. Backup aplikasi dinonaktifkan.
+- Transaksi POST yang hasilnya belum diketahui disimpan lokal sebelum dikirim, dengan UUID dan body yang sama. Data lokal ini berisi nomor meja, kode makanan dan porsi, tanpa kata sandi. Slot transaksi dibedakan berdasarkan URL; transaksi dapat dipulihkan saat aplikasi dibuka ulang. Backup aplikasi dinonaktifkan.
 - Jangan mengabaikan validasi TLS atau menambahkan autentikasi ke log. Jangan commit `local.properties`, password, atau keystore.
 
 ## 3. Fitur
@@ -101,10 +101,10 @@ Pengujian nyata dengan data fiktif:
 | 9 | Pilih tanggal yang ada pesanan dan tanggal kosong | Rekap cocok data server; kosong menghasilkan 0/Rp0 |
 | 10 | Putus koneksi saat statistik mengambil halaman | Tidak menampilkan hasil parsial sebagai lengkap |
 
-**Status verifikasi:** login Basic Auth baru ditambahkan dan perlu diuji ulang di emulator atau perangkat.
+**Status verifikasi:** APK debug berhasil dibuild. Jalankan unit test dan skenario di atas pada emulator/perangkat, lalu catat hasil nyata di laporan. Jangan menuliskan skenario lulus sebelum benar-benar diuji.
 
 
-## 5. Struktur kode dan navigasi
+## 7. Struktur kode dan navigasi
 
 ```
 app/src/main/java/id/ac/restoran/
@@ -119,3 +119,7 @@ app/src/main/java/id/ac/restoran/
 Tombol Back: dari Detail kembali ke Riwayat, dari Pesan/Riwayat/Statistik kembali ke Menu, dan dari Menu keluar aplikasi. Tombol Back diabaikan selama request berjalan.
 
 Penyempurnaan tampilan: status pesanan memakai lencana berwarna (biru = baru, kuning = diproses, hijau = selesai, merah = dibatalkan); kartu riwayat dapat diketuk langsung untuk membuka detail; kesalahan validasi isian tidak menampilkan tombol "Coba kembali" (hanya kegagalan jaringan/server yang bisa diulang).
+
+## 8. Pengumpulan
+
+Buat repositori GitHub berisi proyek ini dan berikan akses kepada dosen jika privat. Kumpulkan: tautan repositori, proyek beserta README ini, laporan singkat (tangkapan layar fitur, hasil pengujian nyata, cara menentukan tanggal dan menghitung statistik), serta APK debug (`app/build/outputs/apk/debug/app-debug.apk`) atau demonstrasi sesuai arahan dosen. Jangan unggah `local.properties`, kata sandi, atau keystore; backend PHP tidak perlu diunggah kecuali diminta.
