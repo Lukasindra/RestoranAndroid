@@ -13,11 +13,13 @@ fun Ui.detailScreen() {
     statusChip(judul, d.status)
     text(judul, time(d.dibuat_pada), 13f, false, muted)
 
+    val c = card()
+    text(c, "Rincian makanan", 18f, true)
     d.items.forEach { item ->
-        val c = card()
         text(c, item.nama_makanan, 18f, true)
         text(c, "${item.kode_makanan} • ${item.jumlah_porsi} × ${money(item.harga_satuan_rupiah)}")
-        text(c, "Subtotal: ${money(item.subtotal_rupiah)}", 16f, true, green)
+        text(c, money(item.subtotal_rupiah), 16f, true, green)
+        divider(c)
     }
 
     val total = card()
@@ -26,8 +28,8 @@ fun Ui.detailScreen() {
 
     // Hanya tombol untuk transisi yang diizinkan; status akhir tidak punya tombol.
     tujuanStatus(d.status).forEach { tujuan ->
-        val label = if (tujuan == "dibatalkan") "Batalkan pesanan" else "Ubah menjadi ${status(tujuan)}"
-        button(content, label, tujuan == "dibatalkan") { konfirmasiStatus(d, tujuan) }
+        val label = when (tujuan) { "dibatalkan" -> "Batalkan pesanan"; "diproses" -> "Mulai proses pesanan"; else -> "Tandai selesai" }
+        button(content, label, tujuan == "dibatalkan") { konfirmasiStatus(d, tujuan) }.apply { if (tujuan == "dibatalkan") setTextColor(red) }
     }
 
     button(content, "Muat ulang detail", true) { vm.openDetail(d.id) }
