@@ -1,7 +1,5 @@
 package id.ac.restoran
 
-// Nama field sengaja sama dengan JSON server (snake_case) agar Gson memetakannya otomatis.
-
 // ---- Data dari server ----
 data class Makanan(
     val kode_makanan: String,

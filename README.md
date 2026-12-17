@@ -120,6 +120,3 @@ Tombol Back: dari Detail kembali ke Riwayat, dari Pesan/Riwayat/Statistik kembal
 
 Penyempurnaan tampilan: status pesanan memakai lencana berwarna (biru = baru, kuning = diproses, hijau = selesai, merah = dibatalkan); kartu riwayat dapat diketuk langsung untuk membuka detail; kesalahan validasi isian tidak menampilkan tombol "Coba kembali" (hanya kegagalan jaringan/server yang bisa diulang).
 
-## 8. Pengumpulan
-
-Buat repositori GitHub berisi proyek ini dan berikan akses kepada dosen jika privat. Kumpulkan: tautan repositori, proyek beserta README ini, laporan singkat (tangkapan layar fitur, hasil pengujian nyata, cara menentukan tanggal dan menghitung statistik), serta APK debug (`app/build/outputs/apk/debug/app-debug.apk`) atau demonstrasi sesuai arahan dosen. Jangan unggah `local.properties`, kata sandi, atau keystore; backend PHP tidak perlu diunggah kecuali diminta.
