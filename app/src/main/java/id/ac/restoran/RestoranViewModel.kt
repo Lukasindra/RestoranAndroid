@@ -56,7 +56,7 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     // Isian formulir yang sedang diketik (diubah langsung oleh UI).
-    var statsPeriod = `StatsPeriod.kt`.DAILY
+    var statsPeriod = StatsPeriod.DAILY
         private set
     var statsRange = periodRange(statsPeriod, date)
         private set
@@ -313,7 +313,7 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- Statistik ----------
-    fun selectPeriod(period: `StatsPeriod.kt`) {
+    fun selectPeriod(period: StatsPeriod) {
         if (busy) return
         statsPeriod = period
         statsRange = periodRange(period, date)
@@ -331,7 +331,7 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectCustomRange(range: DateRange) {
         if (busy) return
-        statsPeriod = `StatsPeriod.kt`.CUSTOM
+        statsPeriod = StatsPeriod.CUSTOM
         statsRange = range
         date = range.start
         clearMessages()
