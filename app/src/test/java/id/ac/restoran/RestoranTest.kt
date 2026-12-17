@@ -1,7 +1,6 @@
 package id.ac.restoran
 
 import kotlinx.coroutines.runBlocking
-import okhttp3.Credentials
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -95,16 +94,32 @@ class RestoranTest {
     }
 
     @Test
-    fun headerBasicAuthTerkirim() = runBlocking {
+    fun batasPeriodeKalender() {
+        fun d(value: String) = java.time.LocalDate.parse(value)
+        assertEquals(DateRange(d("2026-12-28"), d("2027-01-03")), periodRange(StatsPeriod.WEEKLY, d("2027-01-01")))
+        assertEquals(DateRange(d("2024-02-01"), d("2024-02-29")), periodRange(StatsPeriod.MONTHLY, d("2024-02-10")))
+        assertEquals(DateRange(d("2026-01-01"), d("2026-12-31")), periodRange(StatsPeriod.YEARLY, d("2026-12-17")))
+        assertEquals(DateRange(d("2026-12-17"), d("2026-12-17")), periodRange(StatsPeriod.DAILY, d("2026-12-17")))
+        assertTrue(runCatching { DateRange(d("2026-12-18"), d("2026-12-17")) }.isFailure)
+    }
+
+    @Test
+    fun statistikRentangDuaHalaman() = runBlocking {
         MockWebServer().use { server ->
-            server.enqueue(json("""{"data":[]}"""))
-            val api = buatApi(server.url("/api_restoran/").toString()) { Credentials.basic("pelayan", "rahasia") }
-
-            api.menu()
-
-            val request = server.takeRequest()
-            assertEquals("Basic cGVsYXlhbjpyYWhhc2lh", request.getHeader("Authorization"))
-            assertEquals("/api_restoran/menu.php", request.path)
+            server.enqueue(json("""{"data":[{"id":"9","nomor_meja":1,"status":"selesai","dibuat_pada":"2026-12-31T01:00:00Z"}],"sebelum_berikutnya":"9"}"""))
+            server.enqueue(json("""{"data":[{"id":"9","nomor_meja":1,"status":"selesai","dibuat_pada":"2026-12-31T01:00:00Z"},{"id":"8","nomor_meja":2,"status":"diproses","dibuat_pada":"2026-12-01T01:00:00Z"}],"sebelum_berikutnya":null}"""))
+            server.enqueue(json("""{"data":{"id":"9","nomor_meja":1,"status":"selesai","dibuat_pada":"2026-12-31T01:00:00Z","items":[],"total_rupiah":44000}}"""))
+            val api = buatApi(server.url("/api_restoran/").toString())
+            val hasil = hitungStatistik(api, "2026-12-01", "2026-12-31")
+            assertEquals(Statistik("2026-12-01", 2, 0, 1, 1, 0, 44000, "2026-12-31"), hasil)
+            repeat(2) {
+                val request = server.takeRequest()
+                assertEquals("2026-12-01", request.requestUrl?.queryParameter("tanggal_awal"))
+                assertEquals("2026-12-31", request.requestUrl?.queryParameter("tanggal_akhir"))
+            }
+            assertEquals("9", server.takeRequest().requestUrl?.queryParameter("id"))
+            assertTrue(runCatching { hitungStatistik(api, "2026-12-31", "2026-12-01") }.isFailure)
+            assertEquals(3, server.requestCount)
         }
     }
 
