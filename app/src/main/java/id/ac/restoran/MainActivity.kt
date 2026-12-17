@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
         ui.text(c, "Meja Resto", 30f, true, ui.green)
         ui.text(c, "Masuk untuk mulai mengelola pesanan pelanggan.", 15f, false, ui.muted)
         vm.error?.let { ui.text(c, it, 14f, true, ui.red) }
-        val name = ui.field(c, "Username", username) { username = it }
+        ui.field(c, "Username", username) { username = it }
         val pass = ui.field(c, "Kata sandi", password,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD) { password = it }
         val toggle = CheckBox(this).apply {
@@ -104,10 +104,9 @@ class MainActivity : ComponentActivity() {
         }
         pass.transformationMethod = if (showPassword) null else android.text.method.PasswordTransformationMethod.getInstance()
         ui.add(c, toggle)
-        ui.button(c, if (vm.busy) "Memeriksa akun…" else "Masuk") {
-            if (username.trim().isEmpty()) name.error = "Username wajib diisi"
-            if (password.isEmpty()) pass.error = "Kata sandi wajib diisi"
-            if (username.trim().isNotEmpty() && password.isNotEmpty()) vm.login(username.trim(), password)
+        ui.button(c, "Masuk") {
+            ui.hideKeyboard()
+            vm.login(username.trim(), password)
         }
         ui.text(content, "MEJA RESTO • PELAYAN", 12f, true, ui.muted).gravity = Gravity.CENTER
     }
