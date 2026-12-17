@@ -27,7 +27,7 @@ import java.util.Locale
  * Perkakas untuk membangun tampilan: teks, kartu, tombol, kolom isian, dan pemformat.
  * Setiap layar (MenuScreen.kt, OrderScreen.kt, dst.) memakai kelas ini.
  */
-class Ui(val activity: Activity, val vm: RestoranViewModel, val content: LinearLayout) {
+class Ui(val activity: Activity, val vm: RestoranViewModel, val content: LinearLayout, val footer: LinearLayout) {
 
     // Warna tema.
     val green = Color.parseColor("#176B57")
@@ -41,7 +41,7 @@ class Ui(val activity: Activity, val vm: RestoranViewModel, val content: LinearL
     fun dp(n: Int): Int = (n * activity.resources.displayMetrics.density).toInt()
 
     // ---------- Pembangun komponen ----------
-    private fun latar(color: Int, radius: Int = 12): GradientDrawable {
+    fun latar(color: Int, radius: Int = 16): GradientDrawable {
         val bentuk = GradientDrawable()
         bentuk.setColor(color)
         bentuk.cornerRadius = dp(radius).toFloat()
@@ -95,7 +95,7 @@ class Ui(val activity: Activity, val vm: RestoranViewModel, val content: LinearL
     }
 
     /** Warna teks dan latar lencana untuk tiap status pesanan. */
-    private fun warnaStatus(s: String): Pair<Int, Int> = when (s) {
+    fun warnaStatus(s: String): Pair<Int, Int> = when (s) {
         "baru" -> Color.parseColor("#1F5FA8") to Color.parseColor("#E3EEFA")
         "diproses" -> Color.parseColor("#8A5A00") to Color.parseColor("#FFF1D6")
         "selesai" -> green to Color.parseColor("#DDF1E8")
@@ -134,7 +134,12 @@ class Ui(val activity: Activity, val vm: RestoranViewModel, val content: LinearL
         view.textSize = 15f
         view.isEnabled = !vm.busy
         view.setTextColor(if (secondary) green else Color.WHITE)
-        view.backgroundTintList = ColorStateList.valueOf(if (secondary) Color.parseColor("#E5F1E9") else green)
+        val bg = if (secondary) Color.parseColor("#E5F1E9") else green
+        view.background = android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(Color.parseColor("#22000000")), latar(bg, 12), null)
+        view.minimumHeight = dp(48)
+        view.minHeight = dp(48)
+        view.alpha = if (vm.busy) 0.5f else 1f
         view.setOnClickListener {
             hideKeyboard()
             action()
@@ -158,6 +163,11 @@ class Ui(val activity: Activity, val vm: RestoranViewModel, val content: LinearL
         input.isSaveEnabled = false
         input.isEnabled = !vm.busy
         input.textSize = 16f
+        input.setPadding(dp(12), dp(10), dp(12), dp(10))
+        input.minHeight = dp(52)
+        input.setTextColor(ink)
+        input.setHintTextColor(muted)
+        input.background = latar(Color.parseColor("#F1F5F2"), 12).apply { setStroke(dp(1), Color.parseColor("#CEDBD2")) }
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -169,6 +179,17 @@ class Ui(val activity: Activity, val vm: RestoranViewModel, val content: LinearL
         return input
     }
 
+    fun row(parent: LinearLayout): LinearLayout = LinearLayout(activity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.CENTER_VERTICAL
+        add(parent, this, 8)
+    }
+
+    fun divider(parent: LinearLayout) {
+        val line = View(activity).apply { setBackgroundColor(Color.parseColor("#E1E8E3")) }
+        parent.addView(line, LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(10) })
+    }
+
     fun hideKeyboard() {
         val fokus = activity.currentFocus ?: return
         val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
@@ -177,7 +198,7 @@ class Ui(val activity: Activity, val vm: RestoranViewModel, val content: LinearL
     }
 
     // ---------- Pemformat tampilan ----------
-    fun money(n: Long): String = "Rp" + NumberFormat.getIntegerInstance(locale).format(n)
+    fun money(n: Long): String = "Rp " + NumberFormat.getIntegerInstance(locale).format(n)
 
     /** Waktu dari server (UTC, akhiran Z) ditampilkan dalam WIB. */
     fun time(s: String): String = runCatching {
