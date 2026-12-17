@@ -76,8 +76,7 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Sumber daya internal ----------
     /** Header Basic Auth hanya disimpan di memori, tidak pernah ditulis ke penyimpanan atau log. */
     private var auth: String? = null
-    var sudahLogin = false
-        private set
+    val sudahLogin get() = auth != null
 
     private val api: RestoranApi = buatApi(auth = { auth })
     private val prefs = app.getSharedPreferences("pending_order", 0)
@@ -89,24 +88,21 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun login(username: String, password: String) {
-        runRequest {
-            auth = Credentials.basic(username, password, Charsets.UTF_8)
-            try {
-                menu = api.menu().data
-                portions.keys.retainAll(menu.map { it.kode_makanan }.toSet())
-                // Jangan menampilkan riwayat, detail, atau rekap dari sesi sebelumnya.
-                history = emptyList()
-                historyLoaded = false
-                cursor = null
-                detail = null
-                stats = null
-                statsFresh = false
-                screen = Screen.MENU
-                sudahLogin = true
-            } finally {
-                if (!sudahLogin) auth = null
-            }
-        }
+        if (busy) return
+        auth = Credentials.basic(username, password, Charsets.UTF_8)
+        // Bersihkan data dari sesi sebelumnya sebelum membuka Beranda.
+        history = emptyList()
+        historyLoaded = false
+        cursor = null
+        detail = null
+        stats = null
+        statsFresh = false
+        menu = emptyList()
+        screen = Screen.MENU
+        // Sama seperti versi awal: masuk dahulu, kemudian muat menu.
+        // Kesalahan jaringan ditampilkan di Beranda; HTTP 401 kembali ke login.
+        loadMenu()
+        notifyUi()
     }
 
     fun refreshUi() = notifyUi()
@@ -137,7 +133,7 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 error = friendly(e)
-                if (e is HttpException && e.code() == 401) { auth = null; sudahLogin = false }
+                if (e is HttpException && e.code() == 401) auth = null // minta akun lagi
                 // Kesalahan isian (validasi) harus dibetulkan pengguna, jadi tidak ada tombol "Coba kembali".
                 retry = if (e is IllegalArgumentException) null else again
             } finally {
