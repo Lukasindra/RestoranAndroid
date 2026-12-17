@@ -69,20 +69,24 @@ fun buatApi(baseUrl: String = BuildConfig.BASE_URL, auth: () -> String? = { null
 private val STATUS_VALID = listOf("baru", "diproses", "selesai", "dibatalkan")
 
 /**
- * Statistik satu hari (WIB). Alurnya:
+ * Statistik rentang tanggal inklusif (WIB). Alurnya:
  * 1. Ambil semua halaman daftar untuk tanggal itu (filter dikerjakan server).
  * 2. Simpan per ID supaya tiap pesanan hanya dihitung sekali.
  * 3. Hitung jumlah per status dari daftar.
  * 4. Daftar TIDAK memuat total, jadi ambil detail hanya untuk pesanan "selesai" lalu jumlahkan.
  * Jika salah satu langkah gagal, fungsi melempar error sehingga hasil parsial tidak ditampilkan.
  */
-suspend fun hitungStatistik(api: RestoranApi, tanggal: String): Statistik {
+suspend fun hitungStatistik(api: RestoranApi, tanggal: String, tanggalAkhir: String = tanggal,
+                            progress: (Int, Int) -> Unit = { _, _ -> }): Statistik {
+    require(!java.time.LocalDate.parse(tanggalAkhir).isBefore(java.time.LocalDate.parse(tanggal))) {
+        "Tanggal akhir tidak boleh sebelum tanggal awal."
+    }
     // Langkah 1-2: ikuti cursor sampai habis, dengan pengaman cursor berulang.
     val orders = linkedMapOf<String, Ringkasan>()
     val cursors = hashSetOf<String>()
     var cursor: String? = null
     do {
-        val page = api.daftar(cursor, tanggal, tanggal)
+        val page = api.daftar(cursor, tanggal, tanggalAkhir)
         page.data.forEach { orders.putIfAbsent(it.id, it) }
         cursor = page.sebelum_berikutnya
         check(cursor == null || cursors.add(cursor)) { "Cursor halaman berulang. Statistik belum lengkap." }
@@ -94,10 +98,13 @@ suspend fun hitungStatistik(api: RestoranApi, tanggal: String): Statistik {
 
     // Langkah 4: total nilai hanya dari pesanan selesai (tipe Long, addExact mencegah overflow diam-diam).
     var total = 0L
-    for (order in orders.values.filter { it.status == "selesai" }) {
+    val selesai = orders.values.filter { it.status == "selesai" }
+    progress(0, selesai.size)
+    for ((index, order) in selesai.withIndex()) {
         val detail = api.detail(order.id).data
         check(detail.id == order.id && detail.status == "selesai") { "Data pesanan berubah. Muat ulang statistik." }
         total = Math.addExact(total, detail.total_rupiah)
+        progress(index + 1, selesai.size)
     }
 
     return Statistik(
@@ -108,5 +115,6 @@ suspend fun hitungStatistik(api: RestoranApi, tanggal: String): Statistik {
         selesai = counts["selesai"] ?: 0,
         dibatalkan = counts["dibatalkan"] ?: 0,
         pendapatan = total,
+        tanggalAkhir = tanggalAkhir,
     )
 }
