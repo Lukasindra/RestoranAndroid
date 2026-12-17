@@ -8,6 +8,7 @@ import com.google.gson.Gson
 import okhttp3.Credentials
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import org.json.JSONObject
 import retrofit2.HttpException
 import java.io.IOException
@@ -55,6 +56,19 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     // Isian formulir yang sedang diketik (diubah langsung oleh UI).
+    var statsPeriod = StatsPeriod.DAILY
+        private set
+    var statsRange = periodRange(statsPeriod, date)
+        private set
+    var statsFresh = false
+        private set
+    val statsProgress = MutableLiveData("")
+    private var requestJob: Job? = null
+    var menuSearch = ""
+    var historySearch = ""
+    var historyStatus = "semua"
+    var historyRange: DateRange? = null
+        private set
     var table = ""
     val portions = linkedMapOf<String, String>()
     var lookup = ""
@@ -62,7 +76,8 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Sumber daya internal ----------
     /** Header Basic Auth hanya disimpan di memori, tidak pernah ditulis ke penyimpanan atau log. */
     private var auth: String? = null
-    val sudahLogin get() = auth != null
+    var sudahLogin = false
+        private set
 
     private val api: RestoranApi = buatApi(auth = { auth })
     private val prefs = app.getSharedPreferences("pending_order", 0)
@@ -74,10 +89,27 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun login(username: String, password: String) {
-        auth = Credentials.basic(username, password, Charsets.UTF_8)
-        loadMenu()
-        notifyUi()
+        runRequest {
+            auth = Credentials.basic(username, password, Charsets.UTF_8)
+            try {
+                menu = api.menu().data
+                portions.keys.retainAll(menu.map { it.kode_makanan }.toSet())
+                // Jangan menampilkan riwayat, detail, atau rekap dari sesi sebelumnya.
+                history = emptyList()
+                historyLoaded = false
+                cursor = null
+                detail = null
+                stats = null
+                statsFresh = false
+                screen = Screen.MENU
+                sudahLogin = true
+            } finally {
+                if (!sudahLogin) auth = null
+            }
+        }
     }
+
+    fun refreshUi() = notifyUi()
 
     private fun notifyUi() {
         changed.value = Unit
@@ -98,14 +130,14 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
         busy = true
         clearMessages()
         notifyUi()
-        viewModelScope.launch {
+        requestJob = viewModelScope.launch {
             try {
                 action()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 error = friendly(e)
-                if (e is HttpException && e.code() == 401) auth = null // minta akun lagi
+                if (e is HttpException && e.code() == 401) { auth = null; sudahLogin = false }
                 // Kesalahan isian (validasi) harus dibetulkan pengguna, jadi tidak ada tombol "Coba kembali".
                 retry = if (e is IllegalArgumentException) null else again
             } finally {
@@ -169,7 +201,7 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
         if (more && cursor == null) return
         runRequest(again = { loadHistory(more) }) {
             val oldCursor = if (more) cursor else null
-            val result = api.daftar(oldCursor)
+            val result = api.daftar(oldCursor, historyRange?.start?.toString(), historyRange?.end?.toString())
             check(result.sebelum_berikutnya == null || result.sebelum_berikutnya != oldCursor) {
                 "Cursor halaman tidak maju."
             }
@@ -178,6 +210,15 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
             cursor = result.sebelum_berikutnya
             historyLoaded = true
         }
+    }
+
+    fun selectHistoryRange(range: DateRange?) {
+        if (busy) return
+        historyRange = range
+        history = emptyList()
+        historyLoaded = false
+        cursor = null
+        loadHistory()
     }
 
     fun openDetail(id: String) {
@@ -203,6 +244,7 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
             val baru = api.ubah(current.id, StatusRequest(status)).data
             detail = baru // tampilan mengikuti respons server
             history = history.map { if (it.id == current.id) it.copy(status = baru.status) else it }
+            statsFresh = false
             info = "Status berhasil diperbarui."
         }
     }
@@ -244,6 +286,7 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
             val created = checkNotNull(response.body()?.data) { "Respons pesanan kosong. Ulangi dengan kunci yang sama." }
 
             savePending(null)
+            statsFresh = false
             table = ""
             portions.clear()
             detail = created
@@ -270,17 +313,48 @@ class RestoranViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- Statistik ----------
-    fun selectDate(newDate: LocalDate) {
+    fun selectPeriod(period: StatsPeriod) {
         if (busy) return
-        date = newDate
+        statsPeriod = period
+        statsRange = periodRange(period, date)
         clearMessages()
         notifyUi()
     }
 
+    fun selectDate(newDate: LocalDate) {
+        if (busy) return
+        date = newDate
+        statsRange = periodRange(statsPeriod, date)
+        clearMessages()
+        notifyUi()
+    }
+
+    fun selectCustomRange(range: DateRange) {
+        if (busy) return
+        statsPeriod = StatsPeriod.CUSTOM
+        statsRange = range
+        date = range.start
+        clearMessages()
+        notifyUi()
+    }
+
+    fun cancelStats() {
+        if (screen == Screen.STATS && busy) {
+            info = "Pemuatan statistik dibatalkan."
+            requestJob?.cancel()
+        }
+    }
+
     fun loadStats() {
-        val requested = date.toString()
+        if (busy) return
+        val requested = statsRange
+        statsFresh = false
+        statsProgress.value = "Mengambil semua halaman pesanan…"
         runRequest(again = { loadStats() }) {
-            stats = hitungStatistik(api, requested)
+            stats = hitungStatistik(api, requested.start.toString(), requested.end.toString()) { done, total ->
+                statsProgress.value = "Mengambil rincian pesanan selesai: $done/$total"
+            }
+            statsFresh = true
         }
     }
 }
