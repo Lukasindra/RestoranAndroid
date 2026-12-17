@@ -37,30 +37,30 @@ fun Ui.pickRange(initial: DateRange, onSelected: (DateRange) -> Unit) {
 fun Ui.statsScreen() {
     val pilih = card()
     text(pilih, "Periode laporan", 14f, true, muted)
-    val modes = StatsPeriod.entries
+    val modes = `StatsPeriod.kt`.entries
     button(pilih, vm.statsPeriod.label + "  ▾", true) {
         AlertDialog.Builder(activity).setTitle("Jenis statistik")
             .setSingleChoiceItems(modes.map { it.label }.toTypedArray(), modes.indexOf(vm.statsPeriod)) { dialog, index ->
                 dialog.dismiss()
                 val period = modes[index]
-                if (period == StatsPeriod.CUSTOM) pickRange(vm.statsRange) { vm.selectCustomRange(it) }
+                if (period == `StatsPeriod.kt`.CUSTOM) pickRange(vm.statsRange) { vm.selectCustomRange(it) }
                 else vm.selectPeriod(period)
             }.setNegativeButton("Batal", null).show()
     }
     val r = vm.statsRange
     val rangeLabel = if (r.start == r.end) tanggal(r.start) else "${tanggal(r.start)} – ${tanggal(r.end)}"
     text(pilih, rangeLabel, 17f, true)
-    if (vm.statsPeriod == StatsPeriod.CUSTOM) {
+    if (vm.statsPeriod == `StatsPeriod.kt`.CUSTOM) {
         button(pilih, "Ubah rentang tanggal", true) { pickRange(r) { vm.selectCustomRange(it) } }
     } else {
         button(pilih, "Pilih tanggal acuan", true) { pickDate(vm.date) { vm.selectDate(it) } }
         val nav = row(pilih)
         fun shift(step: Long) = when (vm.statsPeriod) {
-            StatsPeriod.DAILY -> vm.date.plusDays(step)
-            StatsPeriod.WEEKLY -> vm.date.plusWeeks(step)
-            StatsPeriod.MONTHLY -> vm.date.plusMonths(step)
-            StatsPeriod.YEARLY -> vm.date.plusYears(step)
-            StatsPeriod.CUSTOM -> vm.date
+            `StatsPeriod.kt`.DAILY -> vm.date.plusDays(step)
+            `StatsPeriod.kt`.WEEKLY -> vm.date.plusWeeks(step)
+            `StatsPeriod.kt`.MONTHLY -> vm.date.plusMonths(step)
+            `StatsPeriod.kt`.YEARLY -> vm.date.plusYears(step)
+            `StatsPeriod.kt`.CUSTOM -> vm.date
         }
         for ((label, step) in listOf("‹ Sebelumnya" to -1L, "Berikutnya ›" to 1L)) {
             val b = android.widget.Button(activity).apply {
