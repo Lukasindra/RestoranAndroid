@@ -1,4 +1,4 @@
-# Meja Resto — Tugas Akhir Pemrograman Android
+# Meja Resto — UI Modern & Statistik Periode
 
 Aplikasi pelayan restoran berbasis Kotlin, XML (layout utama + komponen dinamis), ViewModel, Retrofit, OkHttp, Gson dan coroutine. Backend tetap REST API PHP/MySQL yang disediakan dosen; aplikasi tidak terhubung langsung ke database.
 
@@ -12,7 +12,7 @@ Aplikasi pelayan restoran berbasis Kotlin, XML (layout utama + komponen dinamis)
   - Linux/macOS: pastikan Java, curl, unzip, dan utilitas SHA-256 tersedia. Jalankan `sh setup-gradle.sh`.
 - Di Android Studio: **File > Open** → pilih folder `Restoran` yang berisi `settings.gradle.kts` → tunggu Gradle Sync → pilih JDK 17 bila diminta → pasang SDK 35 jika diperlukan.
 - Pilih build variant `debug`, emulator/perangkat, lalu klik **Run**.
-- Saat dibuka, aplikasi meminta username dan kata sandi akun uji dari dosen, lalu memuat Menu. Jika server menjawab HTTP 401, dialog masuk muncul lagi.
+- Saat dibuka, aplikasi meminta username dan kata sandi akun uji dari dosen, lalu membuka Beranda setelah akun terverifikasi oleh GET menu. Jika server menjawab HTTP 401, layar login muncul lagi.
 - APK debug setelah build: `app/build/outputs/apk/debug/app-debug.apk`. Buat lewat Build > Build APK(s) atau terminal `gradlew.bat assembleDebug` (Windows) / `./gradlew assembleDebug` (Linux/macOS).
 
 ## 2. Konfigurasi dan keamanan
@@ -23,19 +23,20 @@ Alamat dasar disimpan terpusat dalam `app/build.gradle.kts` sebagai `BuildConfig
 - Release: `https://203.194.114.244/api_restoran/` sebagai konfigurasi awal. Ganti dengan domain HTTPS yang benar dan sertifikat valid dari administrator sebelum penggunaan release; layanan HTTPS belum diverifikasi.
 - HTTP hanya diizinkan untuk IP tersebut di `app/src/debug/res/xml/network_security_config.xml`. Varian release menolak cleartext. Jika IP praktikum berubah, ubah URL debug dan domain pengecualian debug bersama-sama.
 - Setiap request memakai Basic Auth. Akun hanya disimpan di memori (tidak di kode, penyimpanan, atau log). Redirect dan retry otomatis dinonaktifkan. HTTP hanya untuk praktikum dengan akun uji dan data fiktif.
-- Transaksi POST yang hasilnya belum diketahui disimpan lokal sebelum dikirim, dengan UUID dan body yang sama. Data lokal ini berisi nomor meja, kode makanan dan porsi, tanpa kata sandi. Slot transaksi dibedakan berdasarkan URL; transaksi dapat dipulihkan saat aplikasi dibuka ulang. Backup aplikasi dinonaktifkan.
+- Transaksi POST yang hasilnya belum diketahui disimpan lokal sebelum dikirim, dengan UUID dan body yang sama. Data lokal ini berisi nomor meja, kode makanan dan porsi, tanpa kata sandi. Slot transaksi dibedakan berdasarkan URL dan mode anonim; transaksi dapat dipulihkan saat aplikasi dibuka ulang. Transaksi tertunda dari versi login lama tidak otomatis dimigrasikan; periksa riwayat sebelum membuat ulang pesanan. Backup aplikasi dinonaktifkan.
 - Jangan mengabaikan validasi TLS atau menambahkan autentikasi ke log. Jangan commit `local.properties`, password, atau keystore.
 
 ## 3. Fitur
 
 | Layar | Implementasi |
 |---|---|
-| Menu | Kode, nama, harga rupiah; muat ulang dan keadaan kosong |
-| Pesanan baru | Nomor meja, porsi tiap makanan, estimasi, validasi 1–999, 1–50 jenis, satu entri per kode, UUID, cegah klik ganda |
-| Riwayat | Maks. 50 pesanan per halaman, cursor `sebelum`, deduplikasi ID, pencarian detail melalui ID |
+| Beranda | Akses cepat, ringkasan menu, transaksi tertunda, navigasi bawah dengan ikon |
+| Login | Layar penuh, validasi input, tampilkan kata sandi, indikator request |
+| Pesanan baru | Katalog dan pencarian, +/- atau input jumlah langsung, sticky cart, review, validasi 1–999 dan 1–50 jenis, UUID, cegah klik ganda |
+| Riwayat | Filter rentang tanggal server; pencarian ID/meja dan filter status pada halaman termuat; buka detail ID secara langsung; pagination dan deduplikasi |
 | Detail | ID, meja, waktu WIB, status, harga satuan, porsi, subtotal dan total server |
 | Update status | Baru → diproses / dibatalkan; diproses → selesai; tanpa tombol transisi untuk status terminal |
-| Statistik | DatePicker, filter tanggal server WIB, seluruh halaman, deduplikasi ID, jumlah per status dan nilai pesanan selesai |
+| Statistik | Harian, mingguan, bulanan, tahunan, rentang bebas; grafik status, nilai pesanan selesai, persentase, progres dan pembatalan pemuatan |
 
 Status HTTP POST 201/200 ditampilkan setelah berhasil. Jika koneksi terputus, pilih **Kirim ulang transaksi**; jangan membuat transaksi baru sebelum memastikan hasil transaksi lama. Tombol lepas transaksi lokal bukan pembatalan di server.
 
@@ -64,7 +65,11 @@ ID adalah string karena backend memakai BIGINT UNSIGNED. Harga, subtotal dan tot
 
 ### Statistik
 
-Panduan tugas akhir menyebut perlu mengecek apakah filter tanggal tersedia. Source PHP dalam ZIP yang disediakan sudah menyediakan `tanggal_awal`, `tanggal_akhir`, serta pagination. Karena itu proyek menggunakan filter server (satu tanggal sebagai awal dan akhir), bukan mengambil seluruh riwayat tanpa filter. Daftar hanya berisi ID, meja, status, waktu, tanpa total; ambil detail setiap pesanan selesai dan jumlahkan `total_rupiah` dengan Long. ID ganda dihitung sekali. Jika halaman atau detail gagal, rekap baru tidak dipublikasikan; data sebelumnya ditandai sebagai data lama.
+Panduan tugas akhir menyebut perlu mengecek apakah filter tanggal tersedia. Source PHP dalam ZIP yang disediakan sudah menyediakan `tanggal_awal`, `tanggal_akhir`, serta pagination. Karena itu proyek menggunakan filter server (tanggal awal dan akhir inklusif), bukan mengambil seluruh riwayat tanpa filter. Daftar hanya berisi ID, meja, status, waktu, tanpa total; ambil detail setiap pesanan selesai dan jumlahkan `total_rupiah` dengan Long. ID ganda dihitung sekali. Jika halaman atau detail gagal, rekap baru tidak dipublikasikan; data sebelumnya ditandai sebagai data lama.
+
+Pilih periode di Statistik, pilih tanggal acuan atau tanggal mulai/akhir, lalu tekan **Tampilkan statistik**. Harian = tanggal pilihan; mingguan = Senin–Minggu; bulanan = tanggal pertama–terakhir bulan; tahunan = 1 Januari–31 Desember; rentang waktu = dua tanggal bebas. Tombol Sebelumnya/Berikutnya berpindah satu periode kalender. Semua tanggal mengikuti WIB; tanggal akhir termasuk dalam laporan.
+
+Nilai pesanan selesai dihitung berdasarkan tanggal pembuatan pesanan dan status saat pembacaan, bukan tanggal pembayaran atau penyelesaian. Laporan tahunan dapat lambat karena API tidak punya endpoint agregasi dan memerlukan satu GET detail per pesanan selesai. Pemuatan dapat dibatalkan; hasil sebelumnya ditandai data lama bila ada.
 
 Perlu dikonfirmasi server yang aktif menjalankan versi PHP lampiran. Statistik tidak merupakan snapshot transaksi atomik bila pengguna lain mengubah status saat halaman sedang dibaca; muat ulang untuk angka terbaru.
 
@@ -101,7 +106,7 @@ Pengujian nyata dengan data fiktif:
 | 9 | Pilih tanggal yang ada pesanan dan tanggal kosong | Rekap cocok data server; kosong menghasilkan 0/Rp0 |
 | 10 | Putus koneksi saat statistik mengambil halaman | Tidak menampilkan hasil parsial sebagai lengkap |
 
-**Status verifikasi:** APK debug berhasil dibuild. Jalankan unit test dan skenario di atas pada emulator/perangkat, lalu catat hasil nyata di laporan. Jangan menuliskan skenario lulus sebelum benar-benar diuji.
+**Status verifikasi revisi:** 12 pemeriksaan Kotlin murni untuk periode, validasi dan status lulus. Pengujian JUnit/MockWebServer tambahan tersedia, tetapi build Android, test Gradle, emulator dan server asli belum dijalankan karena Android SDK dan Gradle tidak tersedia di lingkungan revisi.
 
 
 ## 7. Struktur kode dan navigasi
@@ -116,7 +121,6 @@ app/src/main/java/id/ac/restoran/
 └── MenuScreen.kt · OrderScreen.kt · HistoryScreen.kt · DetailScreen.kt · StatsScreen.kt
 ```
 
-Tombol Back: dari Detail kembali ke Riwayat, dari Pesan/Riwayat/Statistik kembali ke Menu, dan dari Menu keluar aplikasi. Tombol Back diabaikan selama request berjalan.
+Tombol Back: dari Detail kembali ke Riwayat, dari Pesan/Riwayat/Statistik kembali ke Beranda, dan dari Beranda keluar aplikasi. Tombol Back diabaikan selama request berjalan.
 
 Penyempurnaan tampilan: status pesanan memakai lencana berwarna (biru = baru, kuning = diproses, hijau = selesai, merah = dibatalkan); kartu riwayat dapat diketuk langsung untuk membuka detail; kesalahan validasi isian tidak menampilkan tombol "Coba kembali" (hanya kegagalan jaringan/server yang bisa diulang).
-
